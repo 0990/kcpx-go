@@ -5,7 +5,7 @@ import (
 	"net"
 	"time"
 
-	kcp "github.com/xtaci/kcp-go/v5"
+	kcp "github.com/0990/kcp-go"
 )
 
 func Dial(raddr string) (*Conn, error) {

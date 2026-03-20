@@ -1,4 +1,6 @@
 cloud.google.com/go v0.26.0/go.mod h1:aQUYkXzVsufM+DwF1aE+0xfcU+56JwCaLick0ClmMTw=
+github.com/0990/kcp-go v0.0.0-20260320123648-2a37fc38f6cd h1:1Fpg3WBPzzrFerF/Q8um3FDjfW3wLeX7g1q61MtuU7E=
+github.com/0990/kcp-go v0.0.0-20260320123648-2a37fc38f6cd/go.mod h1:ZGbo7ZVDcigtc+CKfzZHPZ9iRV06FXqpkRBEXDgM/Tw=
 github.com/BurntSushi/toml v0.3.1/go.mod h1:xHWCNGjB5oqiDr8zfno3MHue2Ht5sIBksp03qcyfWMU=
 github.com/census-instrumentation/opencensus-proto v0.2.1/go.mod h1:f6KPmirojxKA12rnyqOA5BBL4O983OfeGPqjHWSTneU=
 github.com/client9/misspell v0.3.4/go.mod h1:qj6jICC3Q7zFZvVWo7KLAzC3yx5G7kyvSDkc90ppPyw=

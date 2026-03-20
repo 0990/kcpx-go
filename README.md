@@ -1,5 +1,5 @@
 # kcpx-go(AI GENERATE CODE)
-`kcpx-go` is a thin wrapper around `github.com/xtaci/kcp-go/v5` that adds an explicit control plane on top of KCP:
+`kcpx-go` is a thin wrapper around `github.com/0990/kcp-go` that adds an explicit control plane on top of KCP:
 
 - handshake
 - disconnect / FIN
@@ -10,13 +10,7 @@ The goal is to expose a small API surface similar to `net.Listener` / `net.Conn`
 
 ## Status
 
-This repository currently uses a local `replace` for `github.com/xtaci/kcp-go/v5`:
-
-```go
-replace github.com/xtaci/kcp-go/v5 => ./third_party/kcp-go
-```
-
-That local copy is based on `v5.6.71` and contains a minimal patch needed for server-side endpoint migration during reconnect.
+This repository depends directly on `github.com/0990/kcp-go`, which is a fork of `xtaci/kcp-go` carrying the `readloop.go` change needed for server-side endpoint migration during reconnect.
 
 ## Install
 
@@ -145,5 +139,5 @@ go test ./...
 
 ## Notes
 
-- The reconnect path depends on the local `third_party/kcp-go` patch.
-- If you replace that fork with the upstream module only, reconnect semantics will degrade to a new transport path and server-side endpoint migration will stop working.
+- The reconnect path depends on the patched behavior in `github.com/0990/kcp-go`.
+- If you switch back to upstream `xtaci/kcp-go` without the same `readloop.go` change, server-side endpoint migration will stop working.

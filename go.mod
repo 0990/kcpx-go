@@ -2,9 +2,7 @@ module github.com/0990/kcpx-go
 
 go 1.24.3
 
-require github.com/xtaci/kcp-go/v5 v5.6.71
-
-replace github.com/xtaci/kcp-go/v5 => ./third_party/kcp-go
+require github.com/0990/kcp-go v0.0.0-20260320123648-2a37fc38f6cd
 
 require (
 	github.com/klauspost/cpuid/v2 v2.2.6 // indirect

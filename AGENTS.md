@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository implements a wrapper named `kcpx` on top of `github.com/xtaci/kcp-go/v5`.
+This repository implements a wrapper named `kcpx` on top of `github.com/0990/kcp-go`.
 
 The public goals are:
 
@@ -21,20 +21,18 @@ The public goals are:
 - `listener.go`: exported `Listener` implementation and accept path
 - `dial.go`: client handshake and connection bootstrap
 - `kcpx_test.go`: integration tests
-- `third_party/kcp-go`: local patched copy of `github.com/xtaci/kcp-go/v5`
-
 ## Dependency Policy
 
-- The module currently uses `replace github.com/xtaci/kcp-go/v5 => ./third_party/kcp-go`.
-- The vendored copy is based on `v5.6.71`.
-- Do not remove the local replace unless you are intentionally dropping server-side reconnect support.
+- The module depends directly on `github.com/0990/kcp-go`.
+- That fork contains the `readloop.go` change required by reconnect / endpoint migration.
+- Do not switch back to upstream `xtaci/kcp-go` unless the same behavior exists there.
 
 ## Implementation Rules
 
 - Keep the exported API small and consistent with `net.Listener` / `net.Conn`.
 - Preserve backward compatibility for `Listen`, `Dial`, `AcceptKCP`, and `Conn.Close`.
 - Prefer adding protocol behavior in the wrapper layer first.
-- If a reconnect-related change needs `kcp-go` internals, patch the local `third_party/kcp-go` copy instead of touching the global module cache.
+- If a reconnect-related change needs `kcp-go` internals, patch the `github.com/0990/kcp-go` fork instead of touching the global module cache.
 - Keep control packets backward-compatible within this repository unless a protocol bump is explicitly planned.
 
 ## Testing

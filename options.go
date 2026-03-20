@@ -3,7 +3,7 @@ package kcpx
 import (
 	"time"
 
-	kcp "github.com/xtaci/kcp-go/v5"
+	kcp "github.com/0990/kcp-go"
 )
 
 const (
