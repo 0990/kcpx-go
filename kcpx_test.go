@@ -243,3 +243,77 @@ func TestReconnectMigratesSession(t *testing.T) {
 		t.Fatalf("client read got %q", got)
 	}
 }
+
+func TestClientSessionSocketSettersSurviveReconnect(t *testing.T) {
+	opts := DefaultOptions()
+	opts.HeartbeatInterval = 100 * time.Millisecond
+	opts.HeartbeatTimeout = 500 * time.Millisecond
+
+	listener, err := ListenWithOptions("127.0.0.1:0", opts)
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer listener.Close()
+
+	serverConnCh := make(chan *Conn, 1)
+	go func() {
+		conn, err := listener.AcceptKCP()
+		if err == nil {
+			serverConnCh <- conn
+		}
+	}()
+
+	clientConn, err := DialWithOptions(listener.Addr().String(), opts)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer clientConn.Close()
+
+	var serverConn *Conn
+	select {
+	case serverConn = <-serverConnCh:
+	case <-time.After(3 * time.Second):
+		t.Fatal("accept timeout")
+	}
+	defer serverConn.Close()
+
+	if err := clientConn.Session().SetDSCP(46); err != nil {
+		t.Fatalf("SetDSCP: %v", err)
+	}
+	if err := clientConn.Session().SetReadBuffer(4 * 1024 * 1024); err != nil {
+		t.Fatalf("SetReadBuffer: %v", err)
+	}
+	if err := clientConn.Session().SetWriteBuffer(4 * 1024 * 1024); err != nil {
+		t.Fatalf("SetWriteBuffer: %v", err)
+	}
+
+	if err := clientConn.Reconnect(); err != nil {
+		t.Fatalf("reconnect: %v", err)
+	}
+
+	serverConn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := clientConn.Write([]byte("after-socket-setters")); err != nil {
+		t.Fatalf("client write: %v", err)
+	}
+
+	buf := make([]byte, 64)
+	n, err := serverConn.Read(buf)
+	if err != nil {
+		t.Fatalf("server read: %v", err)
+	}
+	if got := string(buf[:n]); got != "after-socket-setters" {
+		t.Fatalf("server read got %q", got)
+	}
+
+	clientConn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := serverConn.Write([]byte("ack")); err != nil {
+		t.Fatalf("server write: %v", err)
+	}
+	n, err = clientConn.Read(buf)
+	if err != nil {
+		t.Fatalf("client read: %v", err)
+	}
+	if got := string(buf[:n]); got != "ack" {
+		t.Fatalf("client read got %q", got)
+	}
+}

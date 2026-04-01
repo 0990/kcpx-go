@@ -160,7 +160,9 @@ func (c *Conn) Reconnect() error {
 	if err != nil {
 		return err
 	}
-	c.transport.swapConn(newConn)
+	if err := c.transport.swapConn(newConn); err != nil {
+		return err
+	}
 
 	pkt := controlPacket{
 		Command:     controlRESYN,

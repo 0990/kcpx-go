@@ -32,6 +32,13 @@ type clientTransport struct {
 	session   *sessionPacketConn
 	onPacket  func()
 
+	dscpConfigured     bool
+	dscp               int
+	readBufConfigured  bool
+	readBuf            int
+	writeBufConfigured bool
+	writeBuf           int
+
 	closeOnce sync.Once
 	done      chan struct{}
 }
@@ -123,27 +130,73 @@ func (t *clientTransport) currentConn() net.PacketConn {
 	return t.conn
 }
 
-func (t *clientTransport) swapConn(conn net.PacketConn) {
-	t.mu.Lock()
+func (t *clientTransport) swapConn(conn net.PacketConn) error {
+	t.mu.RLock()
 	old := t.conn
+	readDead := t.readDead
+	writeDead := t.writeDead
+	closed := t.closed
+	dscpConfigured := t.dscpConfigured
+	dscp := t.dscp
+	readBufConfigured := t.readBufConfigured
+	readBuf := t.readBuf
+	writeBufConfigured := t.writeBufConfigured
+	writeBuf := t.writeBuf
+	t.mu.RUnlock()
+
+	if closed {
+		_ = conn.Close()
+		return net.ErrClosed
+	}
+
+	if !readDead.IsZero() {
+		if err := conn.SetReadDeadline(readDead); err != nil {
+			_ = conn.Close()
+			return err
+		}
+	}
+	if !writeDead.IsZero() {
+		if err := conn.SetWriteDeadline(writeDead); err != nil {
+			_ = conn.Close()
+			return err
+		}
+	}
+	if dscpConfigured {
+		if err := applySocketDSCP(conn, dscp); err != nil {
+			_ = conn.Close()
+			return err
+		}
+	}
+	if readBufConfigured {
+		if err := applySocketReadBuffer(conn, readBuf); err != nil {
+			_ = conn.Close()
+			return err
+		}
+	}
+	if writeBufConfigured {
+		if err := applySocketWriteBuffer(conn, writeBuf); err != nil {
+			_ = conn.Close()
+			return err
+		}
+	}
+
+	t.mu.Lock()
+	if t.closed {
+		t.mu.Unlock()
+		_ = conn.Close()
+		return net.ErrClosed
+	}
+	old = t.conn
 	t.conn = conn
 	t.gen++
 	gen := t.gen
-	readDead := t.readDead
-	writeDead := t.writeDead
 	t.mu.Unlock()
-
-	if !readDead.IsZero() {
-		_ = conn.SetReadDeadline(readDead)
-	}
-	if !writeDead.IsZero() {
-		_ = conn.SetWriteDeadline(writeDead)
-	}
 
 	t.startReader(conn, gen)
 	if old != nil {
 		_ = old.Close()
 	}
+	return nil
 }
 
 func (t *clientTransport) ReadFrom([]byte) (int, net.Addr, error) {
@@ -225,6 +278,72 @@ func (t *clientTransport) SetWriteDeadline(deadline time.Time) error {
 		return net.ErrClosed
 	}
 	return conn.SetWriteDeadline(deadline)
+}
+
+func (t *clientTransport) SetDSCP(dscp int) error {
+	t.mu.RLock()
+	conn := t.conn
+	closed := t.closed
+	t.mu.RUnlock()
+	if closed || conn == nil {
+		return net.ErrClosed
+	}
+	if err := applySocketDSCP(conn, dscp); err != nil {
+		return err
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed || t.conn == nil {
+		return net.ErrClosed
+	}
+	t.dscpConfigured = true
+	t.dscp = dscp
+	return nil
+}
+
+func (t *clientTransport) SetReadBuffer(bytes int) error {
+	t.mu.RLock()
+	conn := t.conn
+	closed := t.closed
+	t.mu.RUnlock()
+	if closed || conn == nil {
+		return net.ErrClosed
+	}
+	if err := applySocketReadBuffer(conn, bytes); err != nil {
+		return err
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed || t.conn == nil {
+		return net.ErrClosed
+	}
+	t.readBufConfigured = true
+	t.readBuf = bytes
+	return nil
+}
+
+func (t *clientTransport) SetWriteBuffer(bytes int) error {
+	t.mu.RLock()
+	conn := t.conn
+	closed := t.closed
+	t.mu.RUnlock()
+	if closed || conn == nil {
+		return net.ErrClosed
+	}
+	if err := applySocketWriteBuffer(conn, bytes); err != nil {
+		return err
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.closed || t.conn == nil {
+		return net.ErrClosed
+	}
+	t.writeBufConfigured = true
+	t.writeBuf = bytes
+	return nil
 }
 
 func (t *clientTransport) nextEvent() <-chan clientEvent {

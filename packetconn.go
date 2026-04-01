@@ -163,6 +163,27 @@ func (pc *sessionPacketConn) SetWriteDeadline(t time.Time) error {
 	return nil
 }
 
+func (pc *sessionPacketConn) SetDSCP(dscp int) error {
+	pc.mu.Lock()
+	parent := pc.parent
+	pc.mu.Unlock()
+	return applySocketDSCP(parent, dscp)
+}
+
+func (pc *sessionPacketConn) SetReadBuffer(bytes int) error {
+	pc.mu.Lock()
+	parent := pc.parent
+	pc.mu.Unlock()
+	return applySocketReadBuffer(parent, bytes)
+}
+
+func (pc *sessionPacketConn) SetWriteBuffer(bytes int) error {
+	pc.mu.Lock()
+	parent := pc.parent
+	pc.mu.Unlock()
+	return applySocketWriteBuffer(parent, bytes)
+}
+
 func (pc *sessionPacketConn) setRemote(addr net.Addr) {
 	pc.mu.Lock()
 	pc.remote = addr

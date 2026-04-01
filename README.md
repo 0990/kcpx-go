@@ -107,6 +107,12 @@ func main() {
 - `SetReadDeadline`
 - `SetWriteDeadline`
 
+`Conn.Session()` still exposes the underlying `kcp-go` session for advanced tuning.
+On the client path, socket-level setters such as `SetDSCP`, `SetReadBuffer`, and
+`SetWriteBuffer` are forwarded to the active UDP socket and are automatically
+reapplied after `Conn.Reconnect()`. `Session().Control()` is still not supported
+for the wrapped client transport.
+
 ## Options
 
 `kcpx.DefaultOptions()` returns a usable default configuration.
@@ -130,6 +136,7 @@ Important fields:
 - `Conn.Close()` sends a FIN control packet before closing locally.
 - Heartbeat traffic is sent automatically on idle connections.
 - `Conn.Reconnect()` re-dials the underlying UDP socket and preserves the logical KCP session.
+- Client-side socket options applied through `Conn.Session()` are replayed onto the new UDP socket during reconnect.
 
 ## Test
 
